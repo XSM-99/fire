@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>消防人員超勤與可休天數計算表</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper-bg: #f3efe6;
+      --sheet: #fcfbf7;
+      --tint: #f2eee4;
+      --tint-hover: #e8e2d5;
+      --ink: #1c1917;
+      --ink-muted: #57534e;
+      --rule: #d6cfc2;
+      --rule-strong: #78716c;
+      --vermilion: #b42318;
+      --vermilion-dark: #912018;
+      --vermilion-soft: #fdf2f0;
+      --vermilion-border: #e5b4ae;
+      --pine: #166534;
+      --pine-soft: #eef7f1;
+      --pine-border: #b3d4be;
+      --indigo-ink: #1e3a5f;
+      --indigo-soft: #edf2f7;
+      --indigo-border: #bfd0e2;
+      --amber: #92400e;
+      --amber-soft: #fef7e6;
+      --amber-border: #e7c986;
+
+      --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+      --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--vermilion-soft);
+      color: var(--vermilion-dark);
+    }
+
+    html {
+      font-size: 16px;
+      scrollbar-color: var(--rule-strong) var(--paper-bg);
+      scrollbar-width: thin;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--ink);
+      color: var(--sheet);
+      padding: 0.625rem 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 100;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
+      top: 1rem;
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    .page-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+
+    @media (min-width: 768px) {
+      .page-shell { padding: 2rem 1.5rem 3.5rem; }
+    }
+
+    /* Single archival paper ledger sheet */
+    .ledger-sheet {
+      background: var(--sheet);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-md);
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.05);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .ledger-header {
+      padding: 1.5rem 1.25rem 1.25rem;
+      border-bottom: 3px double var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      background: var(--sheet);
+    }
+
+    @media (min-width: 768px) {
+      .ledger-header { padding: 2rem 2rem 1.5rem; }
+    }
+
+    .header-title-group {
+      max-width: 40rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.4rem, 2.6vw, 1.875rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .header-desc {
+      margin: 0.4rem 0 0;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .save-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      padding: 0.25rem 0.625rem;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      background: var(--tint);
+    }
+
+    .save-status svg {
+      color: var(--pine);
+      flex-shrink: 0;
+    }
+
+    .btn-reset {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 40px;
+      padding: 0.5rem 0.9rem;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--vermilion-dark);
+      background: var(--sheet);
+      border: 1px solid var(--vermilion-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-reset:hover {
+      background: var(--vermilion-soft);
+      border-color: var(--vermilion);
+    }
+
+    .btn-reset:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    /* Sections inside ledger sheet */
+    .ledger-section {
+      padding: 1.5rem 1.25rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    @media (min-width: 768px) {
+      .ledger-section { padding: 1.75rem 2rem; }
+    }
+
+    .ledger-section:last-child { border-bottom: 0; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1.125rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.1875rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cell-ref {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Inputs */
+    .basic-inputs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.375rem;
+    }
+
+    @media (min-width: 640px) {
+      .basic-inputs { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .field label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .input-box {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-sm);
+      background: var(--sheet);
+      overflow: hidden;
+      min-height: 42px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--vermilion);
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+    }
+
+    .input-box input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      padding: 0.5rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      background: transparent;
+      caret-color: var(--vermilion);
+    }
+
+    .input-box input:focus { outline: none; }
+
+    .input-unit {
+      display: flex;
+      align-items: center;
+      padding: 0 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      background: var(--tint);
+      border-left: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+
+    .alert-banner {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 0.875rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .alert-banner.visible { display: flex; }
+
+    /* Ledger ruled metric bar (replaces generic card grid) */
+    .ledger-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--rule);
+      gap: 1px;
+    }
+
+    @media (min-width: 768px) {
+      .ledger-strip { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .strip-cell {
+      background: var(--sheet);
+      padding: 0.875rem 0.875rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .strip-cell.primary-figure {
+      background: var(--indigo-soft);
+      grid-column: span 2;
+    }
+
+    @media (min-width: 768px) {
+      .strip-cell.primary-figure { grid-column: span 1; }
+    }
+
+    .strip-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .strip-cell.primary-figure .strip-label {
+      color: var(--indigo-ink);
+    }
+
+    .strip-val {
+      margin-top: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 1.375rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .strip-cell.primary-figure .strip-val {
+      color: var(--indigo-ink);
+    }
+
+    .strip-val small {
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-left: 0.2rem;
+    }
+
+    .strip-formula {
+      margin-top: 0.3rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Reference table */
+    .ref-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+    }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .ref-table th,
+    .ref-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .ref-table tr:last-child td { border-bottom: 0; }
+
+    .ref-table thead th {
+      background: var(--tint);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .ref-table tbody td:first-child {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .ref-table .num-col {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ref-table .strong-days {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    /* Unified leave simulation grid */
+    .plan-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      column-gap: 2.25rem;
+    }
+
+    @media (min-width: 820px) {
+      .plan-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .plan-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.625rem 0.25rem;
+      border-bottom: 1px dashed var(--rule);
+    }
+
+    .plan-row:last-child { border-bottom: 0; }
+
+    @media (min-width: 820px) {
+      .plan-row:nth-last-child(2) { border-bottom: 0; }
+    }
+
+    .plan-row label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .row-rate {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stepper with comfortable touch targets & spacing */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    .stepper button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-sm);
+      background: var(--tint);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .stepper button:hover {
+      background: var(--tint-hover);
+      border-color: var(--ink);
+    }
+
+    .stepper button:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    .stepper input {
+      width: 3.75rem;
+      height: 36px;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-sm);
+      background: var(--sheet);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      caret-color: var(--vermilion);
+    }
+
+    .stepper input:focus {
+      outline: none;
+      border-color: var(--vermilion);
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+    }
+
+    .row-hours {
+      min-width: 4.5rem;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Plan totals ledger footer */
+    .plan-totals {
+      margin-top: 1.125rem;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--rule);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+    }
+
+    .total-cell {
+      background: var(--sheet);
+      padding: 0.75rem 0.625rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .total-cell.state-safe { background: var(--pine-soft); }
+    .total-cell.state-danger { background: var(--vermilion-soft); }
+
+    .total-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .total-cell.state-safe .total-label { color: var(--pine); }
+    .total-cell.state-danger .total-label { color: var(--vermilion-dark); }
+
+    .total-value {
+      font-family: var(--font-mono);
+      font-size: 1.125rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .total-cell.state-safe .total-value { color: var(--pine); }
+    .total-cell.state-danger .total-value { color: var(--vermilion-dark); }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      align-self: flex-start;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .total-cell.state-safe .status-tag { color: var(--pine); }
+    .total-cell.state-danger .status-tag { color: var(--vermilion-dark); }
+
+    /* Collapsible drawers (Advanced Rules & Formula Guide) */
+    details.ledger-drawer {
+      border-top: 1px solid var(--rule);
+    }
+
+    details.ledger-drawer summary {
+      padding: 1.125rem 1.25rem;
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--tint);
+      font-family: var(--font-serif);
+      font-size: 1.03125rem;
+      font-weight: 700;
+      color: var(--ink);
+      transition: background-color 0.15s ease;
+    }
+
+    @media (min-width: 768px) {
+      details.ledger-drawer summary { padding: 1.125rem 2rem; }
+    }
+
+    details.ledger-drawer summary::-webkit-details-marker { display: none; }
+    details.ledger-drawer summary:hover { background: var(--tint-hover); }
+    details.ledger-drawer summary:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: -2px;
+    }
+
+    .summary-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--indigo-ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    details.ledger-drawer .label-open { display: none; }
+    details.ledger-drawer[open] .label-closed { display: none; }
+    details.ledger-drawer[open] .label-open { display: inline; }
+
+    .chevron-icon {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    details.ledger-drawer[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
+
+    .drawer-body {
+      padding: 1.25rem 1.25rem 1.75rem;
+      background: var(--sheet);
+      border-top: 1px solid var(--rule);
+    }
+
+    @media (min-width: 768px) {
+      .drawer-body { padding: 1.5rem 2rem 2rem; }
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Formula Guide */
+    .formula-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.875rem;
+      max-width: 72ch;
+    }
+
+    .formula-item {
+      padding-bottom: 0.875rem;
+      border-bottom: 1px dashed var(--rule);
+    }
+
+    .formula-item:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .formula-title {
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--ink);
+      margin-bottom: 0.2rem;
+    }
+
+    .formula-expr {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      background: var(--tint);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      padding: 0.15rem 0.45rem;
+      color: var(--indigo-ink);
+      margin-bottom: 0.3rem;
+    }
+
+    .formula-note {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 520px) {
+      .plan-row {
+        grid-template-columns: 1fr auto;
+        row-gap: 0.45rem;
+      }
+      .plan-row > div:first-child {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .plan-totals { grid-template-columns: 1fr; }
+      .row-hours { min-width: 3.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.001ms !important;
+        animation-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">跳至主要計算表內容</a>
+
+  <div class="page-shell">
+    <div class="ledger-sheet">
+      <header class="ledger-header">
+        <div class="header-title-group">
+          <h1>消防人員超勤與可休天數計算表</h1>
+          <p class="header-desc">輸入當月上班天數、時薪與排假組合，即時試算未報支超勤時數與是否影響超勤津貼。</p>
+        </div>
+        <div class="header-actions">
+          <span class="save-status" id="save-status" role="status" aria-live="polite">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+            </svg>
+            <span id="save-status-text">已載入原表預設值</span>
+          </span>
+          <button type="button" class="btn-reset" id="btn-reset">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 8a5.5 5.5 0 1 0 1.3-3.55L2.5 5.75"></path>
+              <polyline points="2.5 2.5 2.5 5.75 5.75 5.75"></polyline>
+            </svg>
+            重設為原表預設值
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content">
+        <!-- 1. Basic Inputs & Overtime Overview -->
+        <section class="ledger-section" aria-labelledby="sec-basic">
+          <div class="section-head">
+            <h2 id="sec-basic">當月基本條件與超勤總覽</h2>
+            <span class="cell-ref">原表 B2–D9</span>
+          </div>
+
+          <div class="basic-inputs">
+            <div class="field">
+              <label for="basic-civilDays">公務人員當月上班天數</label>
+              <div class="input-box">
+                <input id="basic-civilDays" type="number" min="0" step="any" inputmode="decimal" data-path="basic.civilDays">
+                <span class="input-unit">天</span>
+              </div>
+              <span class="field-hint">對應 B2（預設 14 天）</span>
+            </div>
+
+            <div class="field">
+              <label for="basic-fireDays">消防人員當月上班天數</label>
+              <div class="input-box">
+                <input id="basic-fireDays" type="number" min="0" step="any" inputmode="decimal" data-path="basic.fireDays">
+                <span class="input-unit">天</span>
+              </div>
+              <span class="field-hint">對應 B3（預設 14 天）</span>
+            </div>
+
+            <div class="field">
+              <label for="basic-hourlyRate">消防人員時薪</label>
+              <div class="input-box">
+                <input id="basic-hourlyRate" type="number" min="0" step="any" inputmode="decimal" data-path="basic.hourlyRate">
+                <span class="input-unit">元 / 時</span>
+              </div>
+              <span class="field-hint">對應 D5（預設 295 元）</span>
+            </div>
+          </div>
+
+          <div id="rate-warning" class="alert-banner" role="alert">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2.2 14.2 13H1.8L8 2.2Z"></path>
+              <line x1="8" y1="6.3" x2="8" y2="9.5"></line>
+              <circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span>請輸入大於 0 的時薪，才能正確計算可報支超勤時數與當月損失金額。</span>
+          </div>
+
+          <div class="ledger-strip" aria-live="polite">
+            <div class="strip-cell">
+              <span class="strip-label">公務基本工時 (D2)</span>
+              <span class="strip-val"><span id="out-civilBaseHours">112</span><small>時</small></span>
+              <span class="strip-formula" id="formula-civilBaseHours">14 × 8</span>
+            </div>
+            <div class="strip-cell">
+              <span class="strip-label">消防上班時數 (D3)</span>
+              <span class="strip-val"><span id="out-fireWorkHours">280</span><small>時</small></span>
+              <span class="strip-formula" id="formula-fireWorkHours">14 × 20</span>
+            </div>
+            <div class="strip-cell">
+              <span class="strip-label">超勤時數合計 (B5)</span>
+              <span class="strip-val"><span id="out-totalOvertimeHours">168</span><small>時</small></span>
+              <span class="strip-formula">D3 − D2</span>
+            </div>
+            <div class="strip-cell">
+              <span class="strip-label">可報支超勤 (B7)</span>
+              <span class="strip-val"><span id="out-claimableHours">65</span><small>時</small></span>
+              <span class="strip-formula" id="formula-claimableHours">⌈19,000 ÷ 295⌉</span>
+            </div>
+            <div class="strip-cell primary-figure">
+              <span class="strip-label">未報支時數 (B9)</span>
+              <span class="strip-val"><span id="out-unclaimedHours">103</span><small>時</small></span>
+              <span class="strip-formula">可排假額度 (B5 − B7)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Theoretical Max Leave Days -->
+        <section class="ledger-section" aria-labelledby="sec-ref">
+          <div class="section-head">
+            <h2 id="sec-ref">理論可填假天數參考</h2>
+            <span class="cell-ref">原表 B11–D13</span>
+          </div>
+
+          <div class="ref-table-wrap">
+            <table class="ref-table" aria-live="polite">
+              <thead>
+                <tr>
+                  <th scope="col">排假方式</th>
+                  <th scope="col">計算基準</th>
+                  <th scope="col" class="num-col">理論精確值</th>
+                  <th scope="col" class="num-col">可填假天數</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>無加休・單純補＋宿</td>
+                  <td class="cell-ref">未報支時數 ÷ <span id="lbl-compRate1">8</span>（無條件捨去）</td>
+                  <td class="num-col"><span id="out-refNoExtraExact">12.875</span> 天</td>
+                  <td class="num-col strong-days"><span id="out-refNoExtraDays">12</span> 天</td>
+                </tr>
+                <tr>
+                  <td>有加休・單純補＋宿</td>
+                  <td class="cell-ref">(未報支 − 加休扣時) ÷ <span id="lbl-compRate2">8</span> ＋ <span id="lbl-extraDaysRef">1</span> 天加休</td>
+                  <td class="num-col"><span id="out-refWithExtraExact">10.375</span> 天</td>
+                  <td class="num-col strong-days"><span id="out-refWithExtraDays">11.375</span> 天</td>
+                </tr>
+                <tr>
+                  <td>單純休假</td>
+                  <td class="cell-ref">未報支時數 ÷ <span id="lbl-annualRate1">12</span>（無條件捨去）</td>
+                  <td class="num-col"><span id="out-refAnnualExact">8.583</span> 天</td>
+                  <td class="num-col strong-days"><span id="out-refAnnualDays">8</span> 天</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. Unified Leave Simulation -->
+        <section class="ledger-section" aria-labelledby="sec-plan">
+          <div class="section-head">
+            <h2 id="sec-plan">排假模擬（加休／補休／休假／外宿／公事假）</h2>
+            <span class="cell-ref">對應原表 B15–D36（加休填 0 即為無加休）</span>
+          </div>
+          <div class="plan-list" id="plan-rows"></div>
+          <div class="plan-totals" aria-live="polite" id="plan-summary"></div>
+        </section>
+
+        <!-- 4. Collapsible Advanced Formula Constants -->
+        <details class="ledger-drawer">
+          <summary>
+            <span>進階公式參數設定（工時標準、超勤上限、各假別扣時）</span>
+            <span class="summary-action">
+              <span class="label-closed">修改常數</span>
+              <span class="label-open">收合</span>
+              <svg class="chevron-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 6 8 10 12 6"></polyline>
+              </svg>
+            </span>
+          </summary>
+          <div class="drawer-body">
+            <div class="rules-grid">
+              <div class="field">
+                <label for="rules-civilHoursPerDay">公務人員每日工時</label>
+                <div class="input-box">
+                  <input id="rules-civilHoursPerDay" type="number" min="0" step="any" inputmode="decimal" data-path="rules.civilHoursPerDay">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-fireHoursPerDay">消防人員每日上班時數</label>
+                <div class="input-box">
+                  <input id="rules-fireHoursPerDay" type="number" min="0" step="any" inputmode="decimal" data-path="rules.fireHoursPerDay">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-overtimeCap">超勤津貼每月上限</label>
+                <div class="input-box">
+                  <input id="rules-overtimeCap" type="number" min="0" step="100" inputmode="numeric" data-path="rules.overtimeCap">
+                  <span class="input-unit">元</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-compDeduct">補休扣除超勤時數</label>
+                <div class="input-box">
+                  <input id="rules-compDeduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.compDeduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-annualDeduct">休假扣除超勤時數</label>
+                <div class="input-box">
+                  <input id="rules-annualDeduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.annualDeduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-overnight18Deduct">外宿（晚上 6 點）扣時</label>
+                <div class="input-box">
+                  <input id="rules-overnight18Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight18Deduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-overnight20Deduct">外宿（晚上 8 點）扣時</label>
+                <div class="input-box">
+                  <input id="rules-overnight20Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight20Deduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-overnight22Deduct">外宿（晚上 10 點）扣時</label>
+                <div class="input-box">
+                  <input id="rules-overnight22Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight22Deduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-overnight24Deduct">外宿（晚上 12 點）扣時</label>
+                <div class="input-box">
+                  <input id="rules-overnight24Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight24Deduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-officialDeduct">公事假扣除超勤時數</label>
+                <div class="input-box">
+                  <input id="rules-officialDeduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.officialDeduct">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rules-compBankConsume">補休帳戶實際消耗時數</label>
+                <div class="input-box">
+                  <input id="rules-compBankConsume" type="number" min="0" step="any" inputmode="decimal" data-path="rules.compBankConsume">
+                  <span class="input-unit">時/天</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 5. Collapsible Formula Guide -->
+        <details class="ledger-drawer">
+          <summary>
+            <span>公式計算說明（對照原試算表邏輯）</span>
+            <span class="summary-action">
+              <span class="label-closed">展開閱讀</span>
+              <span class="label-open">收合</span>
+              <svg class="chevron-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 6 8 10 12 6"></polyline>
+              </svg>
+            </span>
+          </summary>
+          <div class="drawer-body">
+            <ul class="formula-list">
+              <li class="formula-item">
+                <div class="formula-title">1. 超勤時數合計（B5）</div>
+                <div class="formula-expr">消防上班天數 × 消防每日工時(20) − 公務上班天數 × 公務每日工時(8)</div>
+                <p class="formula-note">計算消防人員當月實際執勤時數超出一般公務人員基本工時的總超勤時數。</p>
+              </li>
+              <li class="formula-item">
+                <div class="formula-title">2. 可報支超勤時數（B7）與未報支時數（B9）</div>
+                <div class="formula-expr">可報支 = ROUNDUP(超勤上限 19,000 ÷ 時薪, 0)　｜　未報支 = 超勤合計 − 可報支</div>
+                <p class="formula-note">領滿每月超勤津貼上限所需的最少整數時數；多出來的「未報支時數」無法領錢，即為當月可安心用來排假消化的額度。</p>
+              </li>
+              <li class="formula-item">
+                <div class="formula-title">3. 理論可填假天數（B11–D13）</div>
+                <div class="formula-expr">無加休 = ⌊未報支 ÷ 8⌋　｜　有加休 = (未報支 − 20×加休天數) ÷ 8 ＋ 加休天數　｜　單純休 = ⌊未報支 ÷ 12⌋</div>
+                <p class="formula-note">快速估算若全部只排補休／晚上 8 點外宿（扣 8 時）、含加休（先扣 20 時）或全部排休假（扣 12 時）時，理論上最多能請幾天。</p>
+              </li>
+              <li class="formula-item">
+                <div class="formula-title">4. 本月超勤時數剩餘與當月損失金額（B23–B24、B34–B35）</div>
+                <div class="formula-expr">剩餘時數 = 未報支 − 加休扣時 − Σ(各假別天數 × 扣時係數)　｜　損失 = IF(剩餘 ≥ 0, 0, 時薪 × 剩餘)</div>
+                <p class="formula-note">當剩餘時數仍大於或等於 0 時，不影響超勤費（損失為 0 元）；若變為負數，表示請假吃掉原本可報支的超勤時數，將依時薪產生對應金額損失。</p>
+              </li>
+              <li class="formula-item">
+                <div class="formula-title">5. 消耗補休時數（D25、D36）</div>
+                <div class="formula-expr">消耗補休時數 = 補休天數 × 12</div>
+                <p class="formula-note">每請 1 天補休在超勤額度上雖只扣 8 小時，但實際會從個人補休帳戶扣除 12 小時，此欄位方便核對補休餘額。</p>
+              </li>
+            </ul>
+          </div>
+        </details>
+      </main>
+    </div>
+  </div>
+
+  <script src="calc.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'firefighter-overtime-calc-v2';
+
+      const LEAVE_ITEMS = [
+        { key: 'extraDays', label: '加休天數', rateKey: 'fireHoursPerDay' },
+        { key: 'comp', label: '補休天數', rateKey: 'compDeduct' },
+        { key: 'annual', label: '休假天數', rateKey: 'annualDeduct' },
+        { key: 'official', label: '公事假天數', rateKey: 'officialDeduct' },
+        { key: 'overnight18', label: '外宿天數（晚上 6 點）', rateKey: 'overnight18Deduct' },
+        { key: 'overnight20', label: '外宿天數（晚上 8 點）', rateKey: 'overnight20Deduct' },
+        { key: 'overnight22', label: '外宿天數（晚上 10 點）', rateKey: 'overnight22Deduct' },
+        { key: 'overnight24', label: '外宿天數（晚上 12 點）', rateKey: 'overnight24Deduct' },
+      ];
+
+      const ICON_MINUS = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3.5" y1="8" x2="12.5" y2="8"></line></svg>';
+      const ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="3.5" x2="8" y2="12.5"></line><line x1="3.5" y1="8" x2="12.5" y2="8"></line></svg>';
+      const ICON_CHECK = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline></svg>';
+      const ICON_WARN = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 14 13H2L8 2.5Z"></path><line x1="8" y1="6.5" x2="8" y2="9.5"></line><circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none"></circle></svg>';
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            return { state: OvertimeCalc.mergeState(JSON.parse(raw)), restored: true };
+          }
+        } catch (_err) {
+          // Ignore storage access or parse errors and fall back to defaults
+        }
+        return { state: OvertimeCalc.cloneDefaults(), restored: false };
+      }
+
+      function saveState(nextState) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+          document.getElementById('save-status-text').textContent = '已自動儲存於本機';
+        } catch (_err) {
+          document.getElementById('save-status-text').textContent = '目前僅暫存於頁面';
+        }
+      }
+
+      function clearSavedState() {
+        try {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } catch (_err) {
+          // Ignore
+        }
+        document.getElementById('save-status-text').textContent = '已重設為原表預設值';
+      }
+
+      const loaded = loadState();
+      let state = loaded.state;
+      if (loaded.restored) {
+        document.getElementById('save-status-text').textContent = '已還原上次儲存設定';
+      }
+
+      function setByPath(obj, path, value) {
+        const [group, key] = path.split('.');
+        obj[group][key] = value;
+      }
+
+      function getByPath(obj, path) {
+        const [group, key] = path.split('.');
+        return obj[group][key];
+      }
+
+      function fmtNum(n, maxDecimals = 2) {
+        if (!Number.isFinite(n)) return '0';
+        return Number(n.toFixed(maxDecimals)).toLocaleString('zh-TW', {
+          maximumFractionDigits: maxDecimals,
+        });
+      }
+
+      function fmtCurrency(n) {
+        if (!Number.isFinite(n) || n === 0) return '$0';
+        const sign = n < 0 ? '−' : '';
+        return `${sign}$${fmtNum(Math.abs(n), 0)}`;
+      }
+
+      function buildPlanRows() {
+        const container = document.getElementById('plan-rows');
+        container.innerHTML = '';
+
+        LEAVE_ITEMS.forEach((item) => {
+          const id = `plan-${item.key}`;
+          const row = document.createElement('div');
+          row.className = 'plan-row';
+          row.innerHTML = `
+            <div>
+              <label for="${id}">${item.label}</label>
+              <span class="row-rate" data-rate-label="${item.rateKey}"></span>
+            </div>
+            <div class="stepper">
+              <button type="button" aria-label="減少${item.label}" data-step="-1" data-target="plan.${item.key}">${ICON_MINUS}</button>
+              <input id="${id}" type="number" min="0" step="any" inputmode="decimal" data-path="plan.${item.key}">
+              <button type="button" aria-label="增加${item.label}" data-step="1" data-target="plan.${item.key}">${ICON_PLUS}</button>
+            </div>
+            <div class="row-hours" data-hours="plan.${item.key}">0 時</div>
+          `;
+          container.appendChild(row);
+        });
+      }
+
+      function syncInputsFromState() {
+        document.querySelectorAll('input[data-path]').forEach((el) => {
+          const val = getByPath(state, el.dataset.path);
+          if (document.activeElement !== el) {
+            el.value = val;
+          }
+        });
+      }
+
+      function renderSummary(containerId, planRes) {
+        const isLoss = planRes.remainingHours < 0;
+        const remState = isLoss ? 'state-danger' : 'state-safe';
+        const remIcon = isLoss ? ICON_WARN : ICON_CHECK;
+        const remText = isLoss
+          ? '超支（扣超勤費）'
+          : planRes.remainingHours === 0
+            ? '剛好用完'
+            : '安全尚餘';
+
+        const lossState = planRes.lossAmount < 0 ? 'state-danger' : 'state-safe';
+        const lossIcon = planRes.lossAmount < 0 ? ICON_WARN : ICON_CHECK;
+        const lossText = planRes.lossAmount < 0 ? '已產生損失' : '無金額損失';
+
+        document.getElementById(containerId).innerHTML = `
+          <div class="total-cell ${remState}">
+            <span class="total-label">本月超勤時數剩餘</span>
+            <span class="total-value">${fmtNum(planRes.remainingHours)} 時</span>
+            <span class="status-tag">${remIcon}<span>${remText}</span></span>
+          </div>
+          <div class="total-cell ${lossState}">
+            <span class="total-label">當月損失金額</span>
+            <span class="total-value">${fmtCurrency(planRes.lossAmount)}</span>
+            <span class="status-tag">${lossIcon}<span>${lossText}</span></span>
+          </div>
+          <div class="total-cell">
+            <span class="total-label">消耗補休時數</span>
+            <span class="total-value">${fmtNum(planRes.compBankUsed)} 時</span>
+            <span class="status-tag" style="color: var(--ink-muted);">補休帳戶扣抵</span>
+          </div>
+        `;
+      }
+
+      function render() {
+        const res = OvertimeCalc.calculate(state);
+        const b = state.basic;
+        const r = state.rules;
+
+        document.getElementById('rate-warning').classList.toggle('visible', Number(b.hourlyRate) <= 0);
+
+        document.getElementById('out-civilBaseHours').textContent = fmtNum(res.civilBaseHours);
+        document.getElementById('formula-civilBaseHours').textContent = `${fmtNum(b.civilDays)} × ${fmtNum(r.civilHoursPerDay)}`;
+
+        document.getElementById('out-fireWorkHours').textContent = fmtNum(res.fireWorkHours);
+        document.getElementById('formula-fireWorkHours').textContent = `${fmtNum(b.fireDays)} × ${fmtNum(r.fireHoursPerDay)}`;
+
+        document.getElementById('out-totalOvertimeHours').textContent = fmtNum(res.totalOvertimeHours);
+        document.getElementById('out-claimableHours').textContent = fmtNum(res.claimableHours);
+        document.getElementById('formula-claimableHours').textContent = `⌈${fmtNum(r.overtimeCap, 0)} ÷ ${fmtNum(b.hourlyRate)}⌉`;
+        document.getElementById('out-unclaimedHours').textContent = fmtNum(res.unclaimedHours);
+
+        document.getElementById('out-refNoExtraDays').textContent = fmtNum(res.refNoExtraDays);
+        document.getElementById('out-refNoExtraExact').textContent = fmtNum(res.refNoExtraExact, 3);
+        document.getElementById('lbl-compRate1').textContent = fmtNum(r.compDeduct);
+        document.getElementById('lbl-compRate2').textContent = fmtNum(r.compDeduct);
+
+        document.getElementById('out-refWithExtraDays').textContent = fmtNum(res.refWithExtraDays, 3);
+        document.getElementById('out-refWithExtraExact').textContent = fmtNum(res.refWithExtraExact, 3);
+        document.getElementById('lbl-extraDaysRef').textContent = fmtNum(res.extraDaysRef);
+
+        document.getElementById('out-refAnnualDays').textContent = fmtNum(res.refAnnualDays);
+        document.getElementById('out-refAnnualExact').textContent = fmtNum(res.refAnnualExact, 3);
+        document.getElementById('lbl-annualRate1').textContent = fmtNum(r.annualDeduct);
+
+        document.querySelectorAll('[data-rate-label]').forEach((el) => {
+          const key = el.dataset.rateLabel;
+          el.textContent = `扣 ${fmtNum(r[key])} 小時 / 天`;
+        });
+
+        const planRes = res.plan;
+        LEAVE_ITEMS.forEach((item) => {
+          const hEl = document.querySelector(`[data-hours="plan.${item.key}"]`);
+          const hrs = item.key === 'extraDays' ? planRes.extraHours : planRes.items[item.key];
+          if (hEl) hEl.textContent = `−${fmtNum(hrs)} 時`;
+        });
+
+        renderSummary('plan-summary', planRes);
+      }
+
+      buildPlanRows();
+      syncInputsFromState();
+      render();
+
+      document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.matches('input[data-path]')) return;
+        const parsed = target.value === '' ? 0 : Number(target.value);
+        setByPath(state, target.dataset.path, Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+        saveState(state);
+        render();
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-step]');
+        if (!btn) return;
+        const path = btn.dataset.target;
+        const delta = Number(btn.dataset.step);
+        const next = Math.max(0, Number(getByPath(state, path) || 0) + delta);
+        setByPath(state, path, next);
+        const input = document.querySelector(`input[data-path="${path}"]`);
+        if (input) input.value = next;
+        saveState(state);
+        render();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state = OvertimeCalc.cloneDefaults();
+        clearSavedState();
+        syncInputsFromState();
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>

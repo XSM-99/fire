@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fire-overtime-calc-v1';
+const CACHE_NAME = 'fire-overtime-calc-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

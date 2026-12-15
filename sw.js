@@ -1,13 +1,13 @@
-const CACHE_NAME = 'fire-overtime-calc-v2';
+const CACHE_NAME = 'fire-overtime-calc-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './calc.js',
   './manifest.webmanifest',
   './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
+  './app-icon-180.png',
+  './app-icon-192.png',
+  './app-icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -30,36 +30,30 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Cache-first with background revalidation (Stale-While-Revalidate) for instant offline launch
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML pages so updates show up promptly, fallback to cache offline
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
+  const isNav = event.request.mode === 'navigate';
+  const cacheKey = isNav ? './index.html' : event.request;
 
-  // Cache-first for local static assets
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return res;
-        })
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(cacheKey).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((res) => {
+            if (res && res.ok) {
+              cache.put(cacheKey, res.clone());
+            }
+            return res;
+          })
+          .catch(() => cached);
+
+        return cached || networkFetch;
+      })
     )
   );
 });

@@ -655,6 +655,100 @@
       outline-offset: 2px;
     }
 
+    /* Native confirmation dialog (reliable inside iOS standalone PWA) */
+    dialog.confirm-modal {
+      width: min(92vw, 380px);
+      padding: 0;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-md);
+      background: var(--sheet);
+      color: var(--ink);
+      box-shadow: 0 12px 32px rgba(28, 25, 23, 0.22);
+    }
+
+    dialog.confirm-modal::backdrop {
+      background: rgba(28, 25, 23, 0.45);
+    }
+
+    .modal-body {
+      padding: 1.25rem 1.25rem 1rem;
+    }
+
+    .modal-title {
+      margin: 0 0 0.75rem;
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .modal-rows {
+      margin: 0;
+      padding: 0.75rem;
+      background: var(--tint);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      display: grid;
+      gap: 0.4rem;
+      font-size: 0.875rem;
+    }
+
+    .modal-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .modal-row.final {
+      padding-top: 0.45rem;
+      margin-top: 0.2rem;
+      border-top: 1px dashed var(--rule-strong);
+      font-weight: 700;
+      color: var(--indigo-ink);
+    }
+
+    .modal-row strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.625rem;
+      padding: 0.875rem 1.25rem;
+      border-top: 1px solid var(--rule);
+      background: var(--tint);
+    }
+
+    .btn-modal {
+      appearance: none;
+      min-height: 40px;
+      padding: 0.45rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-modal-cancel {
+      background: var(--sheet);
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+    }
+
+    .btn-modal-confirm {
+      background: var(--indigo-ink);
+      color: #ffffff;
+      border: 1px solid var(--indigo-ink);
+    }
+
+    .btn-modal:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
     /* Collapsible drawers (Advanced Rules & Formula Guide) */
     details.ledger-drawer {
       border-top: 1px solid var(--rule);
@@ -1115,6 +1209,17 @@
     </div>
   </div>
 
+  <dialog id="confirm-dialog" class="confirm-modal" aria-labelledby="confirm-dialog-title">
+    <div class="modal-body">
+      <h2 id="confirm-dialog-title" class="modal-title">確定要儲存結轉補休時數嗎？</h2>
+      <div class="modal-rows" id="confirm-dialog-rows"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal btn-modal-cancel" id="btn-confirm-cancel">取消</button>
+      <button type="button" class="btn-modal btn-modal-confirm" id="btn-confirm-ok">確定儲存</button>
+    </div>
+  </dialog>
+
   <script id="overtime-calc-engine">
     (function (root, factory) {
       if (typeof module === 'object' && module.exports) {
@@ -1506,26 +1611,46 @@
         render();
       });
 
+      const confirmDialog = document.getElementById('confirm-dialog');
+      const confirmRowsEl = document.getElementById('confirm-dialog-rows');
+      let pendingRolloverTotal = null;
+
+      function openRolloverDialog() {
+        const res = OvertimeCalc.calculate(state);
+        const curTotal = res.plan.compBankTotal;
+        const addOvertime = Math.max(0, res.plan.remainingHours);
+        pendingRolloverTotal = res.plan.rolloverCompBankTotal;
+
+        confirmRowsEl.innerHTML = `
+          <div class="modal-row"><span>目前持有補休</span><strong>${fmtNum(curTotal)} 時</strong></div>
+          <div class="modal-row"><span>本月補休剩餘</span><strong>${fmtNum(res.plan.compBankRemaining)} 時</strong></div>
+          <div class="modal-row"><span>計入本月超勤剩餘</span><strong>+${fmtNum(addOvertime)} 時</strong></div>
+          <div class="modal-row final"><span>儲存後持有補休</span><strong>${fmtNum(pendingRolloverTotal)} 時</strong></div>
+        `;
+        confirmDialog.showModal();
+      }
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        pendingRolloverTotal = null;
+        confirmDialog.close();
+      });
+
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (pendingRolloverTotal === null) return;
+        const nextTotal = pendingRolloverTotal;
+        pendingRolloverTotal = null;
+        confirmDialog.close();
+        state.rules.compBankTotal = nextTotal;
+        syncInputsFromState();
+        saveState(state);
+        document.getElementById('save-status-text').textContent = `已儲存持有補休：${fmtNum(nextTotal)} 時`;
+        render();
+      });
+
       document.addEventListener('click', (e) => {
         const rolloverBtn = e.target.closest('button[data-action="save-rollover"]');
         if (rolloverBtn) {
-          const res = OvertimeCalc.calculate(state);
-          const curTotal = res.plan.compBankTotal;
-          const addOvertime = Math.max(0, res.plan.remainingHours);
-          const nextTotal = res.plan.rolloverCompBankTotal;
-          const ok = window.confirm(
-            `確定要儲存結轉補休時數嗎？\n\n` +
-            `目前持有補休：${fmtNum(curTotal)} 時\n` +
-            `補休剩餘時數：${fmtNum(res.plan.compBankRemaining)} 時\n` +
-            `計入本月超勤剩餘：+${fmtNum(addOvertime)} 時\n` +
-            `儲存後持有補休：${fmtNum(nextTotal)} 時`
-          );
-          if (!ok) return;
-          state.rules.compBankTotal = nextTotal;
-          syncInputsFromState();
-          saveState(state);
-          document.getElementById('save-status-text').textContent = `已儲存持有補休：${fmtNum(nextTotal)} 時`;
-          render();
+          openRolloverDialog();
           return;
         }
 

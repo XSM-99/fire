@@ -1,7 +1,16 @@
 'use strict';
 
 const assert = require('assert');
-const { cloneDefaults, mergeState, calculate } = require('./calc.js');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const match = html.match(/<script id="overtime-calc-engine">([\s\S]*?)<\/script>/);
+assert.ok(match, 'inline overtime-calc-engine script should exist in index.html');
+const sandbox = { module: { exports: {} }, exports: {} };
+vm.runInNewContext(match[1], sandbox);
+const { cloneDefaults, mergeState, calculate } = sandbox.module.exports;
 
 // 1. Verify defaults (all leave inputs start at 0; overview & reference match original sheet)
 {

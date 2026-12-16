@@ -1,14 +1,5 @@
-const CACHE_NAME = 'fire-overtime-calc-v3';
-const CORE_ASSETS = [
-  './',
-  './index.html',
-  './calc.js',
-  './manifest.webmanifest',
-  './icon.svg',
-  './app-icon-180.png',
-  './app-icon-192.png',
-  './app-icon-512.png',
-];
+const CACHE_NAME = 'fire-overtime-calc-v4';
+const CORE_ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,7 +21,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Cache-first with background revalidation (Stale-While-Revalidate) for instant offline launch
+// Pure Cache-First for instant offline launch; revalidate silently in waitUntil
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
@@ -43,16 +34,20 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(cacheKey).then((cached) => {
-        const networkFetch = fetch(event.request)
+        const bgUpdate = fetch(event.request)
           .then((res) => {
             if (res && res.ok) {
-              cache.put(cacheKey, res.clone());
+              return cache.put(cacheKey, res.clone()).then(() => res);
             }
             return res;
           })
           .catch(() => cached);
 
-        return cached || networkFetch;
+        if (cached) {
+          event.waitUntil(bgUpdate);
+          return cached;
+        }
+        return bgUpdate;
       })
     )
   );

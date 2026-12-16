@@ -770,7 +770,21 @@
     <div class="ledger-sheet">
       <header class="ledger-header">
         <div class="header-title-group">
-          <img src="./icon.svg" alt="" width="46" height="46" class="brand-logo" aria-hidden="true">
+          <svg class="brand-logo" viewBox="0 0 512 512" width="46" height="46" aria-hidden="true">
+            <rect width="512" height="512" rx="108" fill="#B42318"/>
+            <rect x="108" y="124" width="296" height="284" rx="28" fill="#FCFBF7"/>
+            <path d="M108 152c0-15.46 12.54-28 28-28h240c15.46 0 28 12.54 28 28v44H108v-44z" fill="#1C1917"/>
+            <rect x="168" y="96" width="24" height="56" rx="12" fill="#FCFBF7" stroke="#B42318" stroke-width="6"/>
+            <rect x="320" y="96" width="24" height="56" rx="12" fill="#FCFBF7" stroke="#B42318" stroke-width="6"/>
+            <rect x="142" y="226" width="62" height="60" rx="10" fill="#EFEAE0"/>
+            <rect x="225" y="226" width="62" height="60" rx="10" fill="#EFEAE0"/>
+            <rect x="308" y="226" width="62" height="60" rx="10" fill="#B42318"/>
+            <rect x="142" y="308" width="62" height="60" rx="10" fill="#EFEAE0"/>
+            <rect x="225" y="308" width="145" height="60" rx="10" fill="#1E3A5F"/>
+            <path d="M339 238c4 9 13 13 13 23a13 13 0 1 1-26 0c0-6 3-11 7-15 0 4 2 6 4 7-1-5 0-10 2-15z" fill="#FCFBF7"/>
+            <rect x="254" y="328" width="87" height="8" rx="4" fill="#FCFBF7"/>
+            <rect x="254" y="344" width="60" height="8" rx="4" fill="#FCFBF7" fill-opacity="0.78"/>
+          </svg>
           <div>
             <h1>消防人員超勤與可休天數計算表</h1>
             <p class="header-desc">輸入當月上班天數、時薪與排假組合，即時試算未報支超勤時數與是否影響超勤津貼。</p>
@@ -1060,7 +1074,167 @@
     </div>
   </div>
 
-  <script src="calc.js"></script>
+  <script id="overtime-calc-engine">
+    (function (root, factory) {
+      if (typeof module === 'object' && module.exports) {
+        module.exports = factory();
+      } else {
+        root.OvertimeCalc = factory();
+      }
+    })(typeof self !== 'undefined' ? self : this, function () {
+      'use strict';
+
+      const DEFAULT_STATE = {
+        basic: { civilDays: 14, fireDays: 14, hourlyRate: 295 },
+        rules: {
+          civilHoursPerDay: 8,
+          fireHoursPerDay: 20,
+          overtimeCap: 19000,
+          compDeduct: 8,
+          annualDeduct: 12,
+          overnight18Deduct: 10,
+          overnight20Deduct: 8,
+          overnight22Deduct: 6,
+          overnight24Deduct: 4,
+          officialDeduct: 12,
+          compBankConsume: 12,
+        },
+        plan: {
+          extraDays: 0,
+          comp: 0,
+          annual: 0,
+          overnight18: 0,
+          overnight20: 0,
+          overnight22: 0,
+          overnight24: 0,
+          official: 0,
+        },
+      };
+
+      function num(v) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function roundUp(x) {
+        if (!Number.isFinite(x) || x === 0) return 0;
+        return x > 0 ? Math.ceil(x - 1e-12) : Math.floor(x + 1e-12);
+      }
+
+      function roundDown(x) {
+        if (!Number.isFinite(x) || x === 0) return 0;
+        return Math.trunc(x);
+      }
+
+      function safeDiv(a, b) {
+        return b === 0 ? 0 : a / b;
+      }
+
+      function calcPlan(unclaimedHours, hourlyRate, rules, plan) {
+        const extraHours = num(plan.extraDays) * num(rules.fireHoursPerDay);
+        const items = {
+          comp: num(plan.comp) * num(rules.compDeduct),
+          annual: num(plan.annual) * num(rules.annualDeduct),
+          overnight18: num(plan.overnight18) * num(rules.overnight18Deduct),
+          overnight20: num(plan.overnight20) * num(rules.overnight20Deduct),
+          overnight22: num(plan.overnight22) * num(rules.overnight22Deduct),
+          overnight24: num(plan.overnight24) * num(rules.overnight24Deduct),
+          official: num(plan.official) * num(rules.officialDeduct),
+        };
+        const leaveDeductHours =
+          items.comp +
+          items.annual +
+          items.overnight18 +
+          items.overnight20 +
+          items.overnight22 +
+          items.overnight24 +
+          items.official;
+
+        const remainingHours = unclaimedHours - extraHours - leaveDeductHours;
+        const rawLoss = hourlyRate * remainingHours;
+        const lossAmount = rawLoss >= 0 ? 0 : rawLoss;
+        const compBankUsed = num(plan.comp) * num(rules.compBankConsume);
+
+        return {
+          extraHours,
+          items,
+          leaveDeductHours,
+          remainingHours,
+          lossAmount,
+          compBankUsed,
+        };
+      }
+
+      function calculate(state) {
+        const b = state.basic;
+        const r = state.rules;
+
+        const civilBaseHours = num(b.civilDays) * num(r.civilHoursPerDay);
+        const fireWorkHours = num(b.fireDays) * num(r.fireHoursPerDay);
+        const totalOvertimeHours = fireWorkHours - civilBaseHours;
+        const hourlyRate = num(b.hourlyRate);
+        const claimableHours =
+          hourlyRate > 0 && num(r.overtimeCap) > 0
+            ? roundUp(num(r.overtimeCap) / hourlyRate)
+            : 0;
+        const unclaimedHours = totalOvertimeHours - claimableHours;
+
+        const refNoExtraExact = safeDiv(unclaimedHours, num(r.compDeduct));
+        const refNoExtraDays = roundDown(refNoExtraExact);
+
+        const extraDaysInput = num(state.plan.extraDays);
+        const extraDaysRef = extraDaysInput > 0 ? extraDaysInput : 1;
+        const extraHoursRef = extraDaysRef * num(r.fireHoursPerDay);
+        const refWithExtraExact = safeDiv(unclaimedHours - extraHoursRef, num(r.compDeduct));
+        const refWithExtraDays = refWithExtraExact + extraDaysRef;
+
+        const refAnnualExact = safeDiv(unclaimedHours, num(r.annualDeduct));
+        const refAnnualDays = roundDown(refAnnualExact);
+
+        const plan = calcPlan(unclaimedHours, hourlyRate, r, state.plan);
+
+        return {
+          civilBaseHours,
+          fireWorkHours,
+          totalOvertimeHours,
+          claimableHours,
+          unclaimedHours,
+          extraDaysRef,
+          refNoExtraExact,
+          refNoExtraDays,
+          refWithExtraExact,
+          refWithExtraDays,
+          refAnnualExact,
+          refAnnualDays,
+          plan,
+        };
+      }
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function mergeState(saved) {
+        const base = cloneDefaults();
+        if (!saved || typeof saved !== 'object') return base;
+        ['basic', 'rules', 'plan'].forEach(function (group) {
+          if (saved[group] && typeof saved[group] === 'object') {
+            Object.keys(base[group]).forEach(function (key) {
+              if (Object.prototype.hasOwnProperty.call(saved[group], key)) {
+                const parsed = Number(saved[group][key]);
+                if (Number.isFinite(parsed) && parsed >= 0) {
+                  base[group][key] = parsed;
+                }
+              }
+            });
+          }
+        });
+        return base;
+      }
+
+      return { DEFAULT_STATE, cloneDefaults, mergeState, calculate };
+    });
+  </script>
   <script>
     (function () {
       'use strict';
@@ -1288,9 +1462,7 @@
       });
 
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       }
     })();
   </script>

@@ -97,18 +97,27 @@ const { cloneDefaults, mergeState, calculate } = sandbox.module.exports;
   assert.strictEqual(merged.rules.overtimeCap, 19000);
 }
 
-// 7. Verify compBankTotal and compBankRemaining (sufficient and insufficient balance)
+// 7. Verify compBankTotal, compBankRemaining, and rolloverCompBankTotal
 {
   const state = cloneDefaults();
   state.rules.compBankTotal = 48;
-  state.plan.comp = 3; // 3 * 12 = 36h used -> 12h remaining
+  state.plan.comp = 3; // 3 * 12 = 36h used -> 12h remaining; overtime remaining = 103 - 24 = 79h
   const res = calculate(state);
   assert.strictEqual(res.plan.compBankTotal, 48);
   assert.strictEqual(res.plan.compBankUsed, 36);
   assert.strictEqual(res.plan.compBankRemaining, 12);
+  assert.strictEqual(res.plan.rolloverCompBankTotal, 12 + 79, 'rollover adds positive remaining overtime');
 
-  state.plan.comp = 5; // 5 * 12 = 60h used -> -12h remaining
+  // Negative remaining overtime counts as 0 (does not deduct from comp hours)
+  state.plan.annual = 10; // remainingHours becomes 79 - 120 = -41
+  const overRes = calculate(state);
+  assert.strictEqual(overRes.plan.remainingHours, -41);
+  assert.strictEqual(overRes.plan.rolloverCompBankTotal, 12, 'negative overtime treated as 0');
+
+  // Insufficient comp balance clamps rollover floor at 0
+  state.plan.comp = 5; // 60h used -> -12h remaining, negative overtime -> 0
   assert.strictEqual(calculate(state).plan.compBankRemaining, -12);
+  assert.strictEqual(calculate(state).plan.rolloverCompBankTotal, 0);
 }
 
 console.log('All overtime calculator assertions passed.');

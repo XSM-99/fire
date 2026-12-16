@@ -625,6 +625,36 @@
     .total-cell.state-safe .status-tag { color: var(--pine); }
     .total-cell.state-danger .status-tag { color: var(--vermilion-dark); }
 
+    .btn-rollover {
+      appearance: none;
+      margin-top: 0.45rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-height: 36px;
+      padding: 0.35rem 0.65rem;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--indigo-ink);
+      background: var(--indigo-soft);
+      border: 1px solid var(--indigo-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-rollover:hover {
+      background: #dfe9f3;
+      border-color: var(--indigo-ink);
+    }
+
+    .btn-rollover:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
     /* Collapsible drawers (Advanced Rules & Formula Guide) */
     details.ledger-drawer {
       border-top: 1px solid var(--rule);
@@ -1168,6 +1198,10 @@
         const compBankUsed = num(plan.comp) * num(rules.compBankConsume);
         const compBankTotal = num(rules.compBankTotal);
         const compBankRemaining = compBankTotal - compBankUsed;
+        const rolloverCompBankTotal = Math.max(
+          0,
+          compBankRemaining + Math.max(0, remainingHours)
+        );
 
         return {
           extraHours,
@@ -1178,6 +1212,7 @@
           compBankUsed,
           compBankTotal,
           compBankRemaining,
+          rolloverCompBankTotal,
         };
       }
 
@@ -1405,6 +1440,9 @@
             <span class="total-label">補休剩餘時數</span>
             <span class="total-value">${fmtNum(planRes.compBankRemaining)} 時</span>
             <span class="status-tag">${compTag}</span>
+            <button type="button" class="btn-rollover" data-action="save-rollover">
+              儲存（→ ${fmtNum(planRes.rolloverCompBankTotal)} 時）
+            </button>
           </div>
         `;
       }
@@ -1469,6 +1507,18 @@
       });
 
       document.addEventListener('click', (e) => {
+        const rolloverBtn = e.target.closest('button[data-action="save-rollover"]');
+        if (rolloverBtn) {
+          const res = OvertimeCalc.calculate(state);
+          const nextTotal = res.plan.rolloverCompBankTotal;
+          state.rules.compBankTotal = nextTotal;
+          syncInputsFromState();
+          saveState(state);
+          document.getElementById('save-status-text').textContent = `已儲存持有補休：${fmtNum(nextTotal)} 時`;
+          render();
+          return;
+        }
+
         const btn = e.target.closest('button[data-step]');
         if (!btn) return;
         const path = btn.dataset.target;

@@ -1510,7 +1510,17 @@
         const rolloverBtn = e.target.closest('button[data-action="save-rollover"]');
         if (rolloverBtn) {
           const res = OvertimeCalc.calculate(state);
+          const curTotal = res.plan.compBankTotal;
+          const addOvertime = Math.max(0, res.plan.remainingHours);
           const nextTotal = res.plan.rolloverCompBankTotal;
+          const ok = window.confirm(
+            `確定要儲存結轉補休時數嗎？\n\n` +
+            `目前持有補休：${fmtNum(curTotal)} 時\n` +
+            `補休剩餘時數：${fmtNum(res.plan.compBankRemaining)} 時\n` +
+            `計入本月超勤剩餘：+${fmtNum(addOvertime)} 時\n` +
+            `儲存後持有補休：${fmtNum(nextTotal)} 時`
+          );
+          if (!ok) return;
           state.rules.compBankTotal = nextTotal;
           syncInputsFromState();
           saveState(state);

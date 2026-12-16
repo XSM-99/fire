@@ -574,8 +574,12 @@
       overflow: hidden;
       background: var(--rule);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 1px;
+    }
+
+    @media (min-width: 768px) {
+      .plan-totals { grid-template-columns: repeat(4, 1fr); }
     }
 
     .total-cell {
@@ -1024,6 +1028,13 @@
                   <span class="input-unit">時/天</span>
                 </div>
               </div>
+              <div class="field">
+                <label for="rules-compBankTotal">目前持有補休時數</label>
+                <div class="input-box">
+                  <input id="rules-compBankTotal" type="number" min="0" step="any" inputmode="decimal" data-path="rules.compBankTotal">
+                  <span class="input-unit">時</span>
+                </div>
+              </div>
             </div>
           </div>
         </details>
@@ -1098,6 +1109,7 @@
           overnight24Deduct: 4,
           officialDeduct: 12,
           compBankConsume: 12,
+          compBankTotal: 0,
         },
         plan: {
           extraDays: 0,
@@ -1154,6 +1166,8 @@
         const rawLoss = hourlyRate * remainingHours;
         const lossAmount = rawLoss >= 0 ? 0 : rawLoss;
         const compBankUsed = num(plan.comp) * num(rules.compBankConsume);
+        const compBankTotal = num(rules.compBankTotal);
+        const compBankRemaining = compBankTotal - compBankUsed;
 
         return {
           extraHours,
@@ -1162,6 +1176,8 @@
           remainingHours,
           lossAmount,
           compBankUsed,
+          compBankTotal,
+          compBankRemaining,
         };
       }
 
@@ -1363,6 +1379,12 @@
         const lossIcon = planRes.lossAmount < 0 ? ICON_WARN : ICON_CHECK;
         const lossText = planRes.lossAmount < 0 ? '已產生損失' : '無金額損失';
 
+        const compShort = planRes.compBankRemaining < 0;
+        const compState = compShort ? 'state-danger' : (planRes.compBankTotal > 0 ? 'state-safe' : '');
+        const compTag = compShort
+          ? `${ICON_WARN}<span>補休不足（原持有 ${fmtNum(planRes.compBankTotal)} 時）</span>`
+          : `${planRes.compBankTotal > 0 ? ICON_CHECK : ''}<span${planRes.compBankTotal === 0 ? ' style="color: var(--ink-muted);"' : ''}>原持有 ${fmtNum(planRes.compBankTotal)} 時</span>`;
+
         document.getElementById(containerId).innerHTML = `
           <div class="total-cell ${remState}">
             <span class="total-label">本月超勤時數剩餘</span>
@@ -1378,6 +1400,11 @@
             <span class="total-label">消耗補休時數</span>
             <span class="total-value">${fmtNum(planRes.compBankUsed)} 時</span>
             <span class="status-tag" style="color: var(--ink-muted);">補休帳戶扣抵</span>
+          </div>
+          <div class="total-cell ${compState}">
+            <span class="total-label">補休剩餘時數</span>
+            <span class="total-value">${fmtNum(planRes.compBankRemaining)} 時</span>
+            <span class="status-tag">${compTag}</span>
           </div>
         `;
       }

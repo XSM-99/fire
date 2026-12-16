@@ -97,4 +97,18 @@ const { cloneDefaults, mergeState, calculate } = sandbox.module.exports;
   assert.strictEqual(merged.rules.overtimeCap, 19000);
 }
 
+// 7. Verify compBankTotal and compBankRemaining (sufficient and insufficient balance)
+{
+  const state = cloneDefaults();
+  state.rules.compBankTotal = 48;
+  state.plan.comp = 3; // 3 * 12 = 36h used -> 12h remaining
+  const res = calculate(state);
+  assert.strictEqual(res.plan.compBankTotal, 48);
+  assert.strictEqual(res.plan.compBankUsed, 36);
+  assert.strictEqual(res.plan.compBankRemaining, 12);
+
+  state.plan.comp = 5; // 5 * 12 = 60h used -> -12h remaining
+  assert.strictEqual(calculate(state).plan.compBankRemaining, -12);
+}
+
 console.log('All overtime calculator assertions passed.');

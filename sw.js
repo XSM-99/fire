@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fire-overtime-calc-v4';
+const CACHE_NAME = 'fire-overtime-calc-v5';
 const CORE_ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {

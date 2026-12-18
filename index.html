@@ -621,24 +621,32 @@
     }
 
     @keyframes rowEnter {
-      from {
+      0% {
         opacity: 0;
-        transform: translateY(-6px) scale(0.985);
+        transform: translateY(-14px) scale(0.96);
+        background-color: var(--indigo-soft);
       }
-      to {
+      60% {
         opacity: 1;
         transform: translateY(0) scale(1);
+        background-color: var(--indigo-soft);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        background-color: transparent;
       }
     }
 
     .plan-row.is-entering {
-      animation: rowEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      border-radius: var(--radius-sm);
+      animation: rowEnter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .plan-row.is-leaving {
       opacity: 0;
-      transform: translateX(10px) scale(0.98);
-      transition: opacity 140ms ease-in, transform 140ms ease-in;
+      transform: translateX(28px) scale(0.95);
+      transition: opacity 240ms cubic-bezier(0.4, 0, 1, 1), transform 240ms cubic-bezier(0.4, 0, 1, 1);
       pointer-events: none;
     }
 
@@ -1895,7 +1903,7 @@
           };
           if (row && !reduced) {
             row.classList.add('is-leaving');
-            setTimeout(finishRemove, 145);
+            setTimeout(finishRemove, 245);
           } else {
             finishRemove();
           }
@@ -1943,6 +1951,14 @@
       });
 
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !reloaded) {
+            reloaded = true;
+            window.location.reload();
+          }
+        });
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       }
     })();

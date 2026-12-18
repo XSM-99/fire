@@ -485,8 +485,68 @@
 
     .plan-row:last-child { border-bottom: 0; }
 
-    @media (min-width: 820px) {
-      .plan-row:nth-last-child(2) { border-bottom: 0; }
+    .plan-row.custom-row {
+      grid-column: 1 / -1;
+      border-bottom: 0;
+      padding-top: 0.75rem;
+    }
+
+    .custom-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .custom-name-input {
+      width: 10.5rem;
+      max-width: 100%;
+      height: 36px;
+      padding: 0 0.6rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-sm);
+      background: var(--sheet);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      caret-color: var(--vermilion);
+    }
+
+    .custom-name-input:focus {
+      outline: none;
+      border-color: var(--vermilion);
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+    }
+
+    .custom-rate-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+    }
+
+    .custom-rate-input {
+      width: 3.75rem;
+      height: 34px;
+      padding: 0 0.35rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius-sm);
+      background: var(--sheet);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      caret-color: var(--vermilion);
+    }
+
+    .custom-rate-input:focus {
+      outline: none;
+      border-color: var(--vermilion);
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
     }
 
     .plan-row label {
@@ -1041,7 +1101,7 @@
                   <td class="num-col strong-days"><span id="out-refWithExtraDays">11.375</span> 天</td>
                 </tr>
                 <tr>
-                  <td>單純休假</td>
+                  <td>單純公假、身心假、事假</td>
                   <td class="cell-ref">未報支時數 ÷ <span id="lbl-annualRate1">12</span>（無條件捨去）</td>
                   <td class="num-col"><span id="out-refAnnualExact">8.583</span> 天</td>
                   <td class="num-col strong-days"><span id="out-refAnnualDays">8</span> 天</td>
@@ -1054,8 +1114,8 @@
         <!-- 3. Unified Leave Simulation -->
         <section class="ledger-section" aria-labelledby="sec-plan">
           <div class="section-head">
-            <h2 id="sec-plan">排假模擬（加休／補休／休假／外宿／公事假）</h2>
-            <span class="cell-ref">對應原表 B15–D36（加休填 0 即為無加休）</span>
+            <h2 id="sec-plan">排假模擬（加休／補休／公假、身心假、事假／外宿／自定義）</h2>
+            <span class="cell-ref">加休填 0 即為無加休</span>
           </div>
           <div class="plan-list" id="plan-rows"></div>
           <div class="plan-totals" aria-live="polite" id="plan-summary"></div>
@@ -1104,16 +1164,9 @@
                 </div>
               </div>
               <div class="field">
-                <label for="rules-annualDeduct">休假扣除超勤時數</label>
+                <label for="rules-annualDeduct">公假、身心假、事假扣時</label>
                 <div class="input-box">
                   <input id="rules-annualDeduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.annualDeduct">
-                  <span class="input-unit">時/天</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="rules-overnight18Deduct">外宿（晚上 6 點）扣時</label>
-                <div class="input-box">
-                  <input id="rules-overnight18Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight18Deduct">
                   <span class="input-unit">時/天</span>
                 </div>
               </div>
@@ -1121,27 +1174,6 @@
                 <label for="rules-overnight20Deduct">外宿（晚上 8 點）扣時</label>
                 <div class="input-box">
                   <input id="rules-overnight20Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight20Deduct">
-                  <span class="input-unit">時/天</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="rules-overnight22Deduct">外宿（晚上 10 點）扣時</label>
-                <div class="input-box">
-                  <input id="rules-overnight22Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight22Deduct">
-                  <span class="input-unit">時/天</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="rules-overnight24Deduct">外宿（晚上 12 點）扣時</label>
-                <div class="input-box">
-                  <input id="rules-overnight24Deduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.overnight24Deduct">
-                  <span class="input-unit">時/天</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="rules-officialDeduct">公事假扣除超勤時數</label>
-                <div class="input-box">
-                  <input id="rules-officialDeduct" type="number" min="0" step="any" inputmode="decimal" data-path="rules.officialDeduct">
                   <span class="input-unit">時/天</span>
                 </div>
               </div>
@@ -1238,11 +1270,7 @@
           overtimeCap: 19000,
           compDeduct: 8,
           annualDeduct: 12,
-          overnight18Deduct: 10,
           overnight20Deduct: 8,
-          overnight22Deduct: 6,
-          overnight24Deduct: 4,
-          officialDeduct: 12,
           compBankConsume: 12,
           compBankTotal: 0,
         },
@@ -1250,11 +1278,10 @@
           extraDays: 0,
           comp: 0,
           annual: 0,
-          overnight18: 0,
           overnight20: 0,
-          overnight22: 0,
-          overnight24: 0,
-          official: 0,
+          customLabel: '自定義假別',
+          customDeduct: 8,
+          customDays: 0,
         },
       };
 
@@ -1282,20 +1309,14 @@
         const items = {
           comp: num(plan.comp) * num(rules.compDeduct),
           annual: num(plan.annual) * num(rules.annualDeduct),
-          overnight18: num(plan.overnight18) * num(rules.overnight18Deduct),
           overnight20: num(plan.overnight20) * num(rules.overnight20Deduct),
-          overnight22: num(plan.overnight22) * num(rules.overnight22Deduct),
-          overnight24: num(plan.overnight24) * num(rules.overnight24Deduct),
-          official: num(plan.official) * num(rules.officialDeduct),
+          customDays: num(plan.customDays) * num(plan.customDeduct),
         };
         const leaveDeductHours =
           items.comp +
           items.annual +
-          items.overnight18 +
           items.overnight20 +
-          items.overnight22 +
-          items.overnight24 +
-          items.official;
+          items.customDays;
 
         const remainingHours = unclaimedHours - extraHours - leaveDeductHours;
         const rawLoss = hourlyRate * remainingHours;
@@ -1377,9 +1398,15 @@
           if (saved[group] && typeof saved[group] === 'object') {
             Object.keys(base[group]).forEach(function (key) {
               if (Object.prototype.hasOwnProperty.call(saved[group], key)) {
-                const parsed = Number(saved[group][key]);
-                if (Number.isFinite(parsed) && parsed >= 0) {
-                  base[group][key] = parsed;
+                if (typeof base[group][key] === 'string') {
+                  if (typeof saved[group][key] === 'string') {
+                    base[group][key] = saved[group][key];
+                  }
+                } else {
+                  const parsed = Number(saved[group][key]);
+                  if (Number.isFinite(parsed) && parsed >= 0) {
+                    base[group][key] = parsed;
+                  }
                 }
               }
             });
@@ -1400,12 +1427,8 @@
       const LEAVE_ITEMS = [
         { key: 'extraDays', label: '加休天數', rateKey: 'fireHoursPerDay' },
         { key: 'comp', label: '補休天數', rateKey: 'compDeduct' },
-        { key: 'annual', label: '休假天數', rateKey: 'annualDeduct' },
-        { key: 'official', label: '公事假天數', rateKey: 'officialDeduct' },
-        { key: 'overnight18', label: '外宿天數（晚上 6 點）', rateKey: 'overnight18Deduct' },
+        { key: 'annual', label: '公假、身心假、事假', rateKey: 'annualDeduct' },
         { key: 'overnight20', label: '外宿天數（晚上 8 點）', rateKey: 'overnight20Deduct' },
-        { key: 'overnight22', label: '外宿天數（晚上 10 點）', rateKey: 'overnight22Deduct' },
-        { key: 'overnight24', label: '外宿天數（晚上 12 點）', rateKey: 'overnight24Deduct' },
       ];
 
       const ICON_MINUS = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3.5" y1="8" x2="12.5" y2="8"></line></svg>';
@@ -1494,6 +1517,26 @@
           `;
           container.appendChild(row);
         });
+
+        const customRow = document.createElement('div');
+        customRow.className = 'plan-row custom-row';
+        customRow.innerHTML = `
+          <div class="custom-meta">
+            <input id="plan-customLabel" class="custom-name-input" type="text" maxlength="20" placeholder="自定義假別名稱" aria-label="自定義假別名稱" data-path="plan.customLabel">
+            <label class="custom-rate-wrap" for="plan-customDeduct">
+              <span>扣</span>
+              <input id="plan-customDeduct" class="custom-rate-input" type="number" min="0" step="any" inputmode="decimal" aria-label="自定義假別每日扣除時數" data-path="plan.customDeduct">
+              <span>時 / 天</span>
+            </label>
+          </div>
+          <div class="stepper">
+            <button type="button" aria-label="減少自定義假別天數" data-step="-1" data-target="plan.customDays">${ICON_MINUS}</button>
+            <input id="plan-customDays" type="number" min="0" step="any" inputmode="decimal" aria-label="自定義假別天數" data-path="plan.customDays">
+            <button type="button" aria-label="增加自定義假別天數" data-step="1" data-target="plan.customDays">${ICON_PLUS}</button>
+          </div>
+          <div class="row-hours" data-hours="plan.customDays">0 時</div>
+        `;
+        container.appendChild(customRow);
       }
 
       function syncInputsFromState() {
@@ -1594,6 +1637,8 @@
           const hrs = item.key === 'extraDays' ? planRes.extraHours : planRes.items[item.key];
           if (hEl) hEl.textContent = `−${fmtNum(hrs)} 時`;
         });
+        const customHrsEl = document.querySelector('[data-hours="plan.customDays"]');
+        if (customHrsEl) customHrsEl.textContent = `−${fmtNum(planRes.items.customDays)} 時`;
 
         renderSummary('plan-summary', planRes);
       }
@@ -1605,8 +1650,12 @@
       document.addEventListener('input', (e) => {
         const target = e.target;
         if (!target.matches('input[data-path]')) return;
-        const parsed = target.value === '' ? 0 : Number(target.value);
-        setByPath(state, target.dataset.path, Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+        if (target.type === 'text') {
+          setByPath(state, target.dataset.path, target.value);
+        } else {
+          const parsed = target.value === '' ? 0 : Number(target.value);
+          setByPath(state, target.dataset.path, Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+        }
         saveState(state);
         render();
       });

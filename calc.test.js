@@ -120,4 +120,22 @@ const { cloneDefaults, mergeState, calculate } = sandbox.module.exports;
   assert.strictEqual(calculate(state).plan.rolloverCompBankTotal, 0);
 }
 
+// 8. Verify custom leave field (customLabel, customDeduct, customDays) & string mergeState
+{
+  const state = cloneDefaults();
+  state.plan.customLabel = '病假';
+  state.plan.customDeduct = 6;
+  state.plan.customDays = 2; // 12h deducted -> 103 - 12 = 91h
+  const res = calculate(state);
+  assert.strictEqual(res.plan.items.customDays, 12);
+  assert.strictEqual(res.plan.remainingHours, 91);
+
+  const merged = mergeState({
+    plan: { customLabel: '婚假', customDeduct: 10, customDays: 1 },
+  });
+  assert.strictEqual(merged.plan.customLabel, '婚假');
+  assert.strictEqual(merged.plan.customDeduct, 10);
+  assert.strictEqual(merged.plan.customDays, 1);
+}
+
 console.log('All overtime calculator assertions passed.');

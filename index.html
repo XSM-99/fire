@@ -620,6 +620,28 @@
       outline-offset: 2px;
     }
 
+    @keyframes rowEnter {
+      from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .plan-row.is-entering {
+      animation: rowEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .plan-row.is-leaving {
+      opacity: 0;
+      transform: translateX(10px) scale(0.98);
+      transition: opacity 140ms ease-in, transform 140ms ease-in;
+      pointer-events: none;
+    }
+
     .plan-row label {
       display: block;
       font-size: 0.9rem;
@@ -1593,7 +1615,7 @@
         return `${sign}$${fmtNum(Math.abs(n), 0)}`;
       }
 
-      function buildPlanRows() {
+      function buildPlanRows(highlightId) {
         const container = document.getElementById('plan-rows');
         container.innerHTML = '';
 
@@ -1620,7 +1642,7 @@
           const id = `custom-days-${item.id}`;
           const safeLabel = escHtml(item.label);
           const row = document.createElement('div');
-          row.className = 'plan-row';
+          row.className = item.id === highlightId ? 'plan-row is-entering' : 'plan-row';
           row.innerHTML = `
             <div>
               <div class="custom-label-line">
@@ -1778,14 +1800,15 @@
           return;
         }
         errEl.classList.remove('visible');
+        const newId = 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
         state.plan.customItems.push({
-          id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          id: newId,
           label: label.slice(0, 20),
           deduct,
           days: 0,
         });
         saveState(state);
-        buildPlanRows();
+        buildPlanRows(newId);
         syncInputsFromState();
         render();
       }
@@ -1861,11 +1884,21 @@
         const removeBtn = e.target.closest('button[data-remove-custom]');
         if (removeBtn) {
           const id = removeBtn.dataset.removeCustom;
-          state.plan.customItems = state.plan.customItems.filter((it) => it.id !== id);
-          saveState(state);
-          buildPlanRows();
-          syncInputsFromState();
-          render();
+          const row = removeBtn.closest('.plan-row');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const finishRemove = () => {
+            state.plan.customItems = state.plan.customItems.filter((it) => it.id !== id);
+            saveState(state);
+            buildPlanRows();
+            syncInputsFromState();
+            render();
+          };
+          if (row && !reduced) {
+            row.classList.add('is-leaving');
+            setTimeout(finishRemove, 145);
+          } else {
+            finishRemove();
+          }
           return;
         }
 

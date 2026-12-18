@@ -595,14 +595,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border: 1px solid transparent;
+      gap: 0.2rem;
+      min-height: 26px;
+      padding: 0.125rem 0.45rem;
+      border: 1px solid var(--rule);
       border-radius: var(--radius-sm);
-      background: transparent;
+      background: var(--tint);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
       color: var(--ink-muted);
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .btn-remove-custom:hover {
@@ -1621,7 +1625,7 @@
             <div>
               <div class="custom-label-line">
                 <label for="${id}">${safeLabel}</label>
-                <button type="button" class="btn-remove-custom" aria-label="刪除${safeLabel}" data-remove-custom="${item.id}">${ICON_CLOSE}</button>
+                <button type="button" class="btn-remove-custom" aria-label="刪除${safeLabel}" data-remove-custom="${item.id}">${ICON_CLOSE}<span>刪除</span></button>
               </div>
               <span class="row-rate">扣 ${fmtNum(item.deduct)} 小時 / 天</span>
             </div>

@@ -488,10 +488,7 @@
     .plan-row.custom-row {
       grid-column: 1 / -1;
       border-bottom: 0;
-      padding-top: 0.75rem;
-    }
-
-    .custom-meta {
+      padding-top: 0.85rem;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -499,8 +496,9 @@
     }
 
     .custom-name-input {
-      width: 10.5rem;
-      max-width: 100%;
+      flex: 1 1 9.5rem;
+      min-width: 8rem;
+      max-width: 14rem;
       height: 36px;
       padding: 0 0.6rem;
       border: 1px solid var(--rule-strong);
@@ -511,6 +509,12 @@
       font-weight: 600;
       color: var(--ink);
       caret-color: var(--vermilion);
+    }
+
+    .custom-name-input::placeholder,
+    .custom-rate-input::placeholder {
+      color: #a8a29e;
+      font-weight: 400;
     }
 
     .custom-name-input:focus {
@@ -528,8 +532,8 @@
     }
 
     .custom-rate-input {
-      width: 3.75rem;
-      height: 34px;
+      width: 4.25rem;
+      height: 36px;
       padding: 0 0.35rem;
       border: 1px solid var(--rule-strong);
       border-radius: var(--radius-sm);
@@ -547,6 +551,69 @@
       outline: none;
       border-color: var(--vermilion);
       box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+    }
+
+    .btn-add-custom {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      height: 36px;
+      padding: 0 0.85rem;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--indigo-ink);
+      border: 1px solid var(--indigo-ink);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-add-custom:hover { background: #162c48; }
+    .btn-add-custom:focus-visible { outline: 2px solid var(--vermilion); outline-offset: 2px; }
+
+    .custom-error {
+      flex-basis: 100%;
+      font-size: 0.8125rem;
+      color: var(--vermilion-dark);
+      display: none;
+    }
+
+    .custom-error.visible { display: block; }
+
+    .custom-label-line {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-remove-custom {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .btn-remove-custom:hover {
+      color: var(--vermilion-dark);
+      background: var(--vermilion-soft);
+      border-color: var(--vermilion-border);
+    }
+
+    .btn-remove-custom:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
     }
 
     .plan-row label {
@@ -1279,9 +1346,7 @@
           comp: 0,
           annual: 0,
           overnight20: 0,
-          customLabel: '自定義假別',
-          customDeduct: 8,
-          customDays: 0,
+          customItems: [],
         },
       };
 
@@ -1306,17 +1371,25 @@
 
       function calcPlan(unclaimedHours, hourlyRate, rules, plan) {
         const extraHours = num(plan.extraDays) * num(rules.fireHoursPerDay);
+        const customList = Array.isArray(plan.customItems) ? plan.customItems : [];
+        const customItemsHours = {};
+        let customTotalHours = 0;
+        customList.forEach(function (it) {
+          const h = num(it.days) * num(it.deduct);
+          customItemsHours[it.id] = h;
+          customTotalHours += h;
+        });
+
         const items = {
           comp: num(plan.comp) * num(rules.compDeduct),
           annual: num(plan.annual) * num(rules.annualDeduct),
           overnight20: num(plan.overnight20) * num(rules.overnight20Deduct),
-          customDays: num(plan.customDays) * num(plan.customDeduct),
         };
         const leaveDeductHours =
           items.comp +
           items.annual +
           items.overnight20 +
-          items.customDays;
+          customTotalHours;
 
         const remainingHours = unclaimedHours - extraHours - leaveDeductHours;
         const rawLoss = hourlyRate * remainingHours;
@@ -1332,6 +1405,7 @@
         return {
           extraHours,
           items,
+          customItemsHours,
           leaveDeductHours,
           remainingHours,
           lossAmount,
@@ -1398,9 +1472,22 @@
           if (saved[group] && typeof saved[group] === 'object') {
             Object.keys(base[group]).forEach(function (key) {
               if (Object.prototype.hasOwnProperty.call(saved[group], key)) {
-                if (typeof base[group][key] === 'string') {
-                  if (typeof saved[group][key] === 'string') {
-                    base[group][key] = saved[group][key];
+                if (Array.isArray(base[group][key])) {
+                  if (Array.isArray(saved[group][key])) {
+                    base[group][key] = saved[group][key]
+                      .filter(function (it) {
+                        return it && typeof it === 'object' && typeof it.label === 'string' && it.label.trim() !== '';
+                      })
+                      .map(function (it, idx) {
+                        const d = Number(it.deduct);
+                        const days = Number(it.days);
+                        return {
+                          id: typeof it.id === 'string' && it.id ? it.id : 'c-' + idx,
+                          label: it.label.trim().slice(0, 20),
+                          deduct: Number.isFinite(d) && d >= 0 ? d : 0,
+                          days: Number.isFinite(days) && days >= 0 ? days : 0,
+                        };
+                      });
                   }
                 } else {
                   const parsed = Number(saved[group][key]);
@@ -1433,8 +1520,15 @@
 
       const ICON_MINUS = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3.5" y1="8" x2="12.5" y2="8"></line></svg>';
       const ICON_PLUS = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="3.5" x2="8" y2="12.5"></line><line x1="3.5" y1="8" x2="12.5" y2="8"></line></svg>';
+      const ICON_CLOSE = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12"></line><line x1="12" y1="4" x2="4" y2="12"></line></svg>';
       const ICON_CHECK = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline></svg>';
       const ICON_WARN = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 14 13H2L8 2.5Z"></path><line x1="8" y1="6.5" x2="8" y2="9.5"></line><circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none"></circle></svg>';
+
+      function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+      }
 
       function loadState() {
         try {
@@ -1518,25 +1612,42 @@
           container.appendChild(row);
         });
 
-        const customRow = document.createElement('div');
-        customRow.className = 'plan-row custom-row';
-        customRow.innerHTML = `
-          <div class="custom-meta">
-            <input id="plan-customLabel" class="custom-name-input" type="text" maxlength="20" placeholder="自定義假別名稱" aria-label="自定義假別名稱" data-path="plan.customLabel">
-            <label class="custom-rate-wrap" for="plan-customDeduct">
-              <span>扣</span>
-              <input id="plan-customDeduct" class="custom-rate-input" type="number" min="0" step="any" inputmode="decimal" aria-label="自定義假別每日扣除時數" data-path="plan.customDeduct">
-              <span>時 / 天</span>
-            </label>
-          </div>
-          <div class="stepper">
-            <button type="button" aria-label="減少自定義假別天數" data-step="-1" data-target="plan.customDays">${ICON_MINUS}</button>
-            <input id="plan-customDays" type="number" min="0" step="any" inputmode="decimal" aria-label="自定義假別天數" data-path="plan.customDays">
-            <button type="button" aria-label="增加自定義假別天數" data-step="1" data-target="plan.customDays">${ICON_PLUS}</button>
-          </div>
-          <div class="row-hours" data-hours="plan.customDays">0 時</div>
+        state.plan.customItems.forEach((item) => {
+          const id = `custom-days-${item.id}`;
+          const safeLabel = escHtml(item.label);
+          const row = document.createElement('div');
+          row.className = 'plan-row';
+          row.innerHTML = `
+            <div>
+              <div class="custom-label-line">
+                <label for="${id}">${safeLabel}</label>
+                <button type="button" class="btn-remove-custom" aria-label="刪除${safeLabel}" data-remove-custom="${item.id}">${ICON_CLOSE}</button>
+              </div>
+              <span class="row-rate">扣 ${fmtNum(item.deduct)} 小時 / 天</span>
+            </div>
+            <div class="stepper">
+              <button type="button" aria-label="減少${safeLabel}天數" data-custom-step="-1" data-custom-id="${item.id}">${ICON_MINUS}</button>
+              <input id="${id}" type="number" min="0" step="any" inputmode="decimal" value="${item.days}" data-custom-days="${item.id}">
+              <button type="button" aria-label="增加${safeLabel}天數" data-custom-step="1" data-custom-id="${item.id}">${ICON_PLUS}</button>
+            </div>
+            <div class="row-hours" data-custom-hours="${item.id}">0 時</div>
+          `;
+          container.appendChild(row);
+        });
+
+        const addRow = document.createElement('div');
+        addRow.className = 'plan-row custom-row';
+        addRow.innerHTML = `
+          <input id="new-custom-label" class="custom-name-input" type="text" maxlength="20" placeholder="自定義假別（如病假）" aria-label="自定義假別名稱">
+          <label class="custom-rate-wrap" for="new-custom-deduct">
+            <span>扣</span>
+            <input id="new-custom-deduct" class="custom-rate-input" type="number" min="0" step="any" inputmode="decimal" placeholder="時數" aria-label="自定義假別每日扣除時數">
+            <span>時 / 天</span>
+          </label>
+          <button type="button" class="btn-add-custom" id="btn-add-custom">${ICON_PLUS}<span>新增</span></button>
+          <span class="custom-error" id="custom-add-error" role="alert">請輸入假別名稱與大於 0 的扣除時數。</span>
         `;
-        container.appendChild(customRow);
+        container.appendChild(addRow);
       }
 
       function syncInputsFromState() {
@@ -1637,8 +1748,11 @@
           const hrs = item.key === 'extraDays' ? planRes.extraHours : planRes.items[item.key];
           if (hEl) hEl.textContent = `−${fmtNum(hrs)} 時`;
         });
-        const customHrsEl = document.querySelector('[data-hours="plan.customDays"]');
-        if (customHrsEl) customHrsEl.textContent = `−${fmtNum(planRes.items.customDays)} 時`;
+        state.plan.customItems.forEach((item) => {
+          const hEl = document.querySelector(`[data-custom-hours="${item.id}"]`);
+          const hrs = planRes.customItemsHours[item.id] || 0;
+          if (hEl) hEl.textContent = `−${fmtNum(hrs)} 時`;
+        });
 
         renderSummary('plan-summary', planRes);
       }
@@ -1647,17 +1761,55 @@
       syncInputsFromState();
       render();
 
+      function addCustomLeave() {
+        const nameEl = document.getElementById('new-custom-label');
+        const rateEl = document.getElementById('new-custom-deduct');
+        const errEl = document.getElementById('custom-add-error');
+        const label = (nameEl.value || '').trim();
+        const deduct = Number(rateEl.value);
+
+        if (!label || !Number.isFinite(deduct) || deduct <= 0) {
+          errEl.classList.add('visible');
+          (!label ? nameEl : rateEl).focus();
+          return;
+        }
+        errEl.classList.remove('visible');
+        state.plan.customItems.push({
+          id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          label: label.slice(0, 20),
+          deduct,
+          days: 0,
+        });
+        saveState(state);
+        buildPlanRows();
+        syncInputsFromState();
+        render();
+      }
+
       document.addEventListener('input', (e) => {
         const target = e.target;
-        if (!target.matches('input[data-path]')) return;
-        if (target.type === 'text') {
-          setByPath(state, target.dataset.path, target.value);
-        } else {
+        if (target.matches('input[data-custom-days]')) {
+          const id = target.dataset.customDays;
+          const item = state.plan.customItems.find((it) => it.id === id);
+          if (!item) return;
           const parsed = target.value === '' ? 0 : Number(target.value);
-          setByPath(state, target.dataset.path, Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+          item.days = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          saveState(state);
+          render();
+          return;
         }
+        if (!target.matches('input[data-path]')) return;
+        const parsed = target.value === '' ? 0 : Number(target.value);
+        setByPath(state, target.dataset.path, Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
         saveState(state);
         render();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.target.id === 'new-custom-label' || e.target.id === 'new-custom-deduct')) {
+          e.preventDefault();
+          addCustomLeave();
+        }
       });
 
       const confirmDialog = document.getElementById('confirm-dialog');
@@ -1697,6 +1849,36 @@
       });
 
       document.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-add-custom')) {
+          addCustomLeave();
+          return;
+        }
+
+        const removeBtn = e.target.closest('button[data-remove-custom]');
+        if (removeBtn) {
+          const id = removeBtn.dataset.removeCustom;
+          state.plan.customItems = state.plan.customItems.filter((it) => it.id !== id);
+          saveState(state);
+          buildPlanRows();
+          syncInputsFromState();
+          render();
+          return;
+        }
+
+        const customStepBtn = e.target.closest('button[data-custom-step]');
+        if (customStepBtn) {
+          const id = customStepBtn.dataset.customId;
+          const delta = Number(customStepBtn.dataset.customStep);
+          const item = state.plan.customItems.find((it) => it.id === id);
+          if (!item) return;
+          item.days = Math.max(0, Number(item.days || 0) + delta);
+          const input = document.querySelector(`input[data-custom-days="${id}"]`);
+          if (input) input.value = item.days;
+          saveState(state);
+          render();
+          return;
+        }
+
         const rolloverBtn = e.target.closest('button[data-action="save-rollover"]');
         if (rolloverBtn) {
           openRolloverDialog();
@@ -1718,6 +1900,7 @@
       document.getElementById('btn-reset').addEventListener('click', () => {
         state = OvertimeCalc.cloneDefaults();
         clearSavedState();
+        buildPlanRows();
         syncInputsFromState();
         render();
       });

@@ -120,22 +120,30 @@ const { cloneDefaults, mergeState, calculate } = sandbox.module.exports;
   assert.strictEqual(calculate(state).plan.rolloverCompBankTotal, 0);
 }
 
-// 8. Verify custom leave field (customLabel, customDeduct, customDays) & string mergeState
+// 8. Verify dynamic customItems array calculation & mergeState restoration
 {
   const state = cloneDefaults();
-  state.plan.customLabel = '病假';
-  state.plan.customDeduct = 6;
-  state.plan.customDays = 2; // 12h deducted -> 103 - 12 = 91h
+  state.plan.customItems = [
+    { id: 'c-1', label: '病假', deduct: 6, days: 2 },   // 12h
+    { id: 'c-2', label: '婚假', deduct: 10, days: 1 },  // 10h
+  ];
   const res = calculate(state);
-  assert.strictEqual(res.plan.items.customDays, 12);
-  assert.strictEqual(res.plan.remainingHours, 91);
+  assert.strictEqual(res.plan.customItemsHours['c-1'], 12);
+  assert.strictEqual(res.plan.customItemsHours['c-2'], 10);
+  assert.strictEqual(res.plan.remainingHours, 103 - 22);
 
   const merged = mergeState({
-    plan: { customLabel: '婚假', customDeduct: 10, customDays: 1 },
+    plan: {
+      customItems: [
+        { id: 'c-1', label: '  婚假  ', deduct: 10, days: 1 },
+        { id: 'c-bad', label: '   ', deduct: 8, days: 1 }, // blank label filtered out
+      ],
+    },
   });
-  assert.strictEqual(merged.plan.customLabel, '婚假');
-  assert.strictEqual(merged.plan.customDeduct, 10);
-  assert.strictEqual(merged.plan.customDays, 1);
+  assert.strictEqual(merged.plan.customItems.length, 1);
+  assert.strictEqual(merged.plan.customItems[0].label, '婚假');
+  assert.strictEqual(merged.plan.customItems[0].deduct, 10);
+  assert.strictEqual(merged.plan.customItems[0].days, 1);
 }
 
 console.log('All overtime calculator assertions passed.');
